@@ -39,6 +39,8 @@ ViPE loads Hugging Face Hub files from the local cache (`$HF_HOME/hub`, by defau
 | --- | --- | --- |
 | `bert-base-uncased` | tokenizer and `config.json` | GroundingDINO (instance masks) |
 | `lpiccinelli/unidepth-v2-vit{s,b,l}14` | `config.json`, `model.safetensors` | UniDepth keyframe/metric depth |
+| `lpiccinelli/unik3d-vit{s,b,l}` | `config.json`, `model.safetensors` | UniK3D depth for 360 panoramas |
+| `Ruicheng/moge-vitl` | `model.pt` | MoGe keyframe/metric depth (`lyra` pipeline) |
 | `Rain729/Prior-Depth-Anything` | `depth_anything_v2_vitb.pth`, `prior_depth_anything_vitb.pth` | depth alignment |
 | `depth-anything/DA3-GIANT`, `depth-anything/DA3METRIC-LARGE` | `model.safetensors` | `dav3` pipeline |
 
@@ -52,6 +54,14 @@ hf download bert-base-uncased config.json tokenizer.json tokenizer_config.json v
 hf download lpiccinelli/unidepth-v2-vitl14 config.json model.safetensors --force-download
 hf download lpiccinelli/unidepth-v2-vitb14 config.json model.safetensors --force-download
 hf download lpiccinelli/unidepth-v2-vits14 config.json model.safetensors --force-download
+
+# UniK3D (360 panoramas)
+hf download lpiccinelli/unik3d-vitl config.json model.safetensors --force-download
+hf download lpiccinelli/unik3d-vitb config.json model.safetensors --force-download
+hf download lpiccinelli/unik3d-vits config.json model.safetensors --force-download
+
+# MoGe (lyra pipeline)
+hf download Ruicheng/moge-vitl model.pt --force-download
 
 # Prior-Depth-Anything (depth alignment)
 hf download Rain729/Prior-Depth-Anything depth_anything_v2_vitb.pth prior_depth_anything_vitb.pth --force-download
@@ -69,6 +79,10 @@ hf cache rm \
   model/lpiccinelli/unidepth-v2-vitl14 \
   model/lpiccinelli/unidepth-v2-vitb14 \
   model/lpiccinelli/unidepth-v2-vits14 \
+  model/lpiccinelli/unik3d-vitl \
+  model/lpiccinelli/unik3d-vitb \
+  model/lpiccinelli/unik3d-vits \
+  model/Ruicheng/moge-vitl \
   model/Rain729/Prior-Depth-Anything \
   model/depth-anything/DA3METRIC-LARGE \
   model/depth-anything/DA3-GIANT

@@ -21,8 +21,9 @@ except ModuleNotFoundError:
     MoGeModel = None
 
 from vipe.utils.cameras import CameraType
-from vipe.utils.misc import unpack_optional
 from vipe.utils.device import get_device
+from vipe.utils.hub import load_local_first
+from vipe.utils.misc import unpack_optional
 
 from .base import DepthEstimationInput, DepthEstimationModel, DepthEstimationResult, DepthType
 
@@ -43,7 +44,7 @@ class MogeModel(DepthEstimationModel):
             raise RuntimeError(
                 "moge is not found in the environment. You can install it via pip install `git+https://github.com/microsoft/MoGe.git`"
             )
-        self.model = MoGeModel.from_pretrained("Ruicheng/moge-vitl")
+        self.model = load_local_first(MoGeModel.from_pretrained, "Ruicheng/moge-vitl")
         self.model = self.model.to(get_device()).eval()
 
     @property

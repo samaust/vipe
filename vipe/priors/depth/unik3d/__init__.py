@@ -18,8 +18,9 @@ from typing import Literal
 import numpy as np
 import torch
 
-from vipe.utils.misc import unpack_optional
 from vipe.utils.device import get_device
+from vipe.utils.hub import load_model_local_first
+from vipe.utils.misc import unpack_optional
 
 from ..base import DepthEstimationInput, DepthEstimationModel, DepthEstimationResult, DepthType
 from .unik3d import UniK3D
@@ -29,7 +30,7 @@ from .utils.camera import Spherical
 class Unik3DModel(DepthEstimationModel):
     def __init__(self, type: Literal["s", "b", "l"] = "l") -> None:
         super().__init__()
-        self.model = UniK3D.from_pretrained(f"lpiccinelli/unik3d-vit{type}")
+        self.model = load_model_local_first(UniK3D, f"lpiccinelli/unik3d-vit{type}")
         self.model.resolution_level = 9
         self.model.interpolation_mode = "bilinear"
         self.model = self.model.to(get_device()).eval()
