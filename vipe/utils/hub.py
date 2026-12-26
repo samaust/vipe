@@ -25,18 +25,21 @@ first and only reach the network when the cache is missing the requested files.
 
 from typing import Any, Callable, TypeVar
 
-from huggingface_hub import hf_hub_download
+from huggingface_hub import PyTorchModelHubMixin, hf_hub_download
+from huggingface_hub.constants import CONFIG_NAME
 
 T = TypeVar("T")
+M = TypeVar("M", bound=PyTorchModelHubMixin)
 
 
 def load_local_first(loader: Callable[..., T], *args: Any, **kwargs: Any) -> T:
     """Call ``loader`` with ``local_files_only=True``, retrying online on a cache miss.
 
     ``loader`` is any Hub-aware loader accepting ``local_files_only`` such as
-    ``hf_hub_download``, ``AutoTokenizer.from_pretrained``, ``AutoConfig.from_pretrained``
-    or ``PyTorchModelHubMixin.from_pretrained``. Cache misses surface as ``OSError``
-    (``LocalEntryNotFoundError`` subclasses it, and transformers wraps misses in it).
+    ``hf_hub_download``, ``AutoTokenizer.from_pretrained`` or ``AutoConfig.from_pretrained``.
+    Cache misses surface as ``OSError`` (``LocalEntryNotFoundError`` subclasses it, and
+    transformers wraps misses in it). For ``PyTorchModelHubMixin`` models, use
+    ``load_model_local_first``.
     """
     try:
         return loader(*args, local_files_only=True, **kwargs)
@@ -47,3 +50,14 @@ def load_local_first(loader: Callable[..., T], *args: Any, **kwargs: Any) -> T:
 def hf_hub_file(repo_id: str, filename: str, **kwargs: Any) -> str:
     """Return the local path of a Hub file, downloading it only when not cached."""
     return load_local_first(hf_hub_download, repo_id=repo_id, filename=filename, **kwargs)
+
+
+def load_model_local_first(model_class: type[M], repo_id: str) -> M:
+    """Load a ``PyTorchModelHubMixin`` model that has a config, going online only on a cache miss.
+
+    ``PyTorchModelHubMixin.from_pretrained`` does not raise when the config is not cached: it
+    builds the model without one, which fails with a ``TypeError`` or, if the model has
+    defaults, silently loads another model. So the config is fetched first.
+    """
+    hf_hub_file(repo_id=repo_id, filename=CONFIG_NAME)
+    return load_local_first(model_class.from_pretrained, repo_id)
