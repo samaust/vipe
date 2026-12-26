@@ -64,14 +64,14 @@ class DAPModel(DepthEstimationModel):
         super().__init__()
         if weights_path is None:
             try:
-                from huggingface_hub import hf_hub_download
+                from vipe.utils.hub import hf_hub_file
             except ModuleNotFoundError as exc:
                 raise ModuleNotFoundError(
                     "huggingface_hub is required to fetch DAP weights. "
                     "Install it with `pip install huggingface_hub` or pass "
                     "`weights_path=...` explicitly."
                 ) from exc
-            weights_path = hf_hub_download(repo_id=self.HF_REPO, filename=self.HF_FILENAME)
+            weights_path = hf_hub_file(repo_id=self.HF_REPO, filename=self.HF_FILENAME)
 
         model = make_dap_model(
             midas_model_type=midas_model_type,
