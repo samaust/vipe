@@ -1,6 +1,6 @@
-name: cu128
+name: cu130
 channels:
-  - nvidia/label/cuda-12.8.0
+  - nvidia/label/cuda-13.0.0
   - conda-forge
   - nodefaults
 dependencies:
