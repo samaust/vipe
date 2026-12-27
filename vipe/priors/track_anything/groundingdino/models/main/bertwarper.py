@@ -47,8 +47,6 @@ class BertModelWarper(nn.Module):
         inputs_embeds=None,
         encoder_hidden_states=None,
         encoder_attention_mask=None,
-        past_key_values=None,
-        use_cache=None,
         output_attentions=None,
         output_hidden_states=None,
         return_dict=None,
@@ -63,15 +61,6 @@ class BertModelWarper(nn.Module):
 
             - 1 for tokens that are **not masked**,
             - 0 for tokens that are **masked**.
-        past_key_values (:obj:`tuple(tuple(torch.FloatTensor))` of length :obj:`config.n_layers` with each tuple having 4 tensors of shape :obj:`(batch_size, num_heads, sequence_length - 1, embed_size_per_head)`):
-            Contains precomputed key and value hidden states of the attention blocks. Can be used to speed up decoding.
-
-            If :obj:`past_key_values` are used, the user can optionally input only the last :obj:`decoder_input_ids`
-            (those that don't have their past key value states given to this model) of shape :obj:`(batch_size, 1)`
-            instead of all :obj:`decoder_input_ids` of shape :obj:`(batch_size, sequence_length)`.
-        use_cache (:obj:`bool`, `optional`):
-            If set to :obj:`True`, :obj:`past_key_values` key value states are returned and can be used to speed up
-            decoding (see :obj:`past_key_values`).
         """
         output_attentions = (
             output_attentions
@@ -86,11 +75,6 @@ class BertModelWarper(nn.Module):
         return_dict = (
             return_dict if return_dict is not None else getattr(self.config, "return_dict", True)
         )
-
-        if self.config.is_decoder:
-            use_cache = use_cache if use_cache is not None else self.config.use_cache
-        else:
-            use_cache = False
 
         if input_ids is not None and inputs_embeds is not None:
             raise ValueError(
@@ -107,15 +91,8 @@ class BertModelWarper(nn.Module):
 
         device = input_ids.device if input_ids is not None else inputs_embeds.device
 
-        # past_key_values_length
-        past_key_values_length = (
-            past_key_values[0][0].shape[2] if past_key_values is not None else 0
-        )
-
         if attention_mask is None:
-            attention_mask = torch.ones(
-                ((batch_size, seq_length + past_key_values_length)), device=device
-            )
+            attention_mask = torch.ones((batch_size, seq_length), device=device)
         if token_type_ids is None:
             token_type_ids = torch.zeros(input_shape, dtype=torch.long, device=device)
 
@@ -124,7 +101,6 @@ class BertModelWarper(nn.Module):
             position_ids=position_ids,
             token_type_ids=token_type_ids,
             inputs_embeds=inputs_embeds,
-            past_key_values_length=past_key_values_length,
         )
 
         # GroundingDINO passes a 3D [batch_size, from_seq_length, to_seq_length] self-attention
@@ -146,14 +122,13 @@ class BertModelWarper(nn.Module):
             encoder_extended_attention_mask = None
 
         # head_mask, output_attentions and output_hidden_states are not supported by
-        # BertEncoder in transformers v5; GroundingDINO never uses them.
+        # BertEncoder in transformers v5, and the arguments of its cache change between
+        # releases; GroundingDINO never uses them.
         encoder_outputs = self.encoder(
             embedding_output,
             attention_mask=extended_attention_mask,
             encoder_hidden_states=encoder_hidden_states,
             encoder_attention_mask=encoder_extended_attention_mask,
-            past_key_values=past_key_values,
-            use_cache=use_cache,
         )
         sequence_output = encoder_outputs.last_hidden_state
         pooled_output = (
@@ -166,7 +141,6 @@ class BertModelWarper(nn.Module):
         return BaseModelOutputWithPoolingAndCrossAttentions(
             last_hidden_state=sequence_output,
             pooler_output=pooled_output,
-            past_key_values=encoder_outputs.past_key_values,
             hidden_states=getattr(encoder_outputs, "hidden_states", None),
             attentions=getattr(encoder_outputs, "attentions", None),
             cross_attentions=getattr(encoder_outputs, "cross_attentions", None),
